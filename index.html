@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#201634">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5WLAga8oIyYrFxoiTwN/XUA5SSOiBGjzUV6bAVDVCCQ=' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>受邀開啟</title>
+<style id="gate">
+*{box-sizing:border-box}html,body{margin:0;background:#161026;color:#fdebc9}
+body{display:grid;min-height:100svh;place-items:center;font:16px/1.8 system-ui,sans-serif;text-align:center;background:radial-gradient(ellipse at 50% 46%,#342245,transparent 64%)}
+main{padding:1.8rem}p{margin:.8rem 0 0;letter-spacing:.08em}
+svg{color:#eab77f;filter:drop-shadow(0 0 10px #ff805535)}progress{max-width:70vw;width:14rem;height:6px;accent-color:#d99a74}
+</style>
+</head>
+<body>
+<main>
+<svg width="48" height="60" viewBox="0 0 48 60" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
+<path d="M24 3v6m-7 0h14v4H17zM9 20q15 4 30 0M9 35q15-4 30 0M17 42h14v4H17zM24 46v10m-3-7-1 6m7-6 1 6"/>
+<rect x="7" y="13" width="34" height="29" rx="13"/><ellipse cx="24" cy="27.5" rx="8" ry="14.5"/>
+</svg>
+<p id="message" role="status">請使用完整的邀請連結開啟。</p>
+<progress hidden max="100"></progress>
+<noscript>請開啟 JavaScript 後再試一次。</noscript>
+</main>
+<script>(async()=>{
+'use strict';
+const status=document.getElementById('message'), bar=document.querySelector('progress');
+window.addEventListener('hashchange',()=>location.reload());
+const token=location.hash.slice(1);
+if(!/^[0-9a-f]{64}$/.test(token))return;
+if(!window.crypto?.subtle){status.textContent='請使用支援加密功能的新版瀏覽器。';return}
+const decode=s=>Uint8Array.from(s.match(/../g),pair=>parseInt(pair,16));
+const key=await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']);
+const open=bytes=>crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+try{await open(decode('1c8f1089ce768e691304c0fcad1be252709c1bf5568a4259e75508630ee4652a54ea'))}catch{status.textContent='連結無效，請確認是否複製完整。';return}
+status.textContent='正在開門…';bar.hidden=false;bar.value=0;
+try{
+ const res=await fetch('data.bin',{referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
+ if(!res.ok)throw Error();
+ const bytes=new Uint8Array(20450037);
+ if(res.body?.getReader){
+  const reader=res.body.getReader();
+  let offset=0;
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   bytes.set(value,offset);offset+=value.length;
+   bar.value=offset/bytes.length*96;
+  }
+  if(offset!==bytes.length)throw Error();
+ }else bytes.set(new Uint8Array(await res.arrayBuffer()));
+ const pack=new Uint8Array(await open(bytes));
+ const end=4+new DataView(pack.buffer).getUint32(0);
+ const content=JSON.parse(new TextDecoder().decode(pack.subarray(4,end)));
+ let pos=end;
+ const urls=Object.create(null);
+ for(const [name,type,len] of content.media){
+  urls[name]=URL.createObjectURL(new Blob([pack.subarray(pos,pos+len)],{type}));pos+=len;
+ }
+ if(pos!==pack.length)throw Error();
+ const styles=document.createElement('style');
+ styles.textContent=content.css.replace(/\.\.\/(assets\/[^'")]+\.webp)/g,(_,k)=>urls[k]);
+ const mainURL=URL.createObjectURL(new Blob([content.code],{type:'text/javascript'}));
+ Object.defineProperty(window,'releaseFiles',{value:Object.freeze(urls)});
+ bar.value=100;
+ document.title=content.title;
+ document.getElementById('gate').remove();
+ document.head.append(styles);
+ document.body.innerHTML=content.body;
+ const entry=document.createElement('script');
+ entry.src=mainURL;
+ entry.onerror=()=>{document.body.textContent='無法開啟，請重新整理。'};
+ document.body.append(entry);
+}catch{bar.hidden=true;status.textContent='載入失敗，請檢查網路後重新整理。'}
+})();
+</script>
+</body>
+</html>
