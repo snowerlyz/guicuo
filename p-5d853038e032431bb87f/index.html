@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#201634">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OKYznQCQEjWAeuvsEk7TURtNFFkLp8bt8tYd0T3sOMs=' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bOtbjLAthoie6kO3HS4M1uV9ujY3e1DkzIi6ALcwwsA=' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <title>受邀開啟</title>
 <style id="gate">
@@ -36,12 +36,12 @@ if(!window.crypto?.subtle){status.textContent='請使用支援加密功能的新
 const decode=s=>Uint8Array.from(s.match(/../g),pair=>parseInt(pair,16));
 const key=await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']);
 const open=bytes=>crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
-try{await open(decode('52ba8fd28dd6301fd6b1250dc156a0356c12664a0b1e591fb5c66820f406dd952fa0'))}catch{status.textContent='連結無效，請確認是否複製完整。';return}
+try{await open(decode('09374f6f52f9b2fdc792c1e2f497f9f572da84b34220ba90e80ffddaaafd0a691652'))}catch{status.textContent='連結無效，請確認是否複製完整。';return}
 status.textContent='正在開門…';bar.hidden=false;bar.value=0;
 try{
- const res=await fetch('data.bin',{referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
+ const res=await fetch('data.bin?v=f9d1340931d7b14a',{referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
  if(!res.ok)throw Error();
- const bytes=new Uint8Array(19983884);
+ const bytes=new Uint8Array(20124899);
  if(res.body?.getReader){
   const reader=res.body.getReader();
   let offset=0;
